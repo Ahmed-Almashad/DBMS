@@ -1,3 +1,4 @@
+#!/bin/bash
 db_dir="databases"
 
 function delete_table {
@@ -18,6 +19,8 @@ function delete_table {
             if [[ -z "$currdata" ]]
             then    
                 echo table is empty
+            else
+                source delete_tb_op.sh
             fi
         fi
     else
