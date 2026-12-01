@@ -17,13 +17,25 @@ select option in "${options[@]}"
 do
     case $REPLY in
     1)
-        echo create table
+        source create_tb.sh
         ;;
     2)
         source list_tb.sh
         ;;
     3)
         source drop_tb.sh
+        ;;
+    4)
+        source insert_tb.sh
+        ;;
+    5)
+        source select_tb.sh
+        ;;
+    6)
+        source delete_tb.sh
+        ;;
+    7)
+        source update_tb.sh
         ;;
     8)
         echo =============================================
