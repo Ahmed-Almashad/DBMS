@@ -37,7 +37,7 @@ select opt in "${options[@]}"; do
             ;;
 
         5)
-            echo "Exiting... Goodbye!"
+            echo "Exiting... Goodbye😊"
             exit 0
             ;;
 

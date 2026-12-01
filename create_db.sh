@@ -14,7 +14,8 @@ function create_database {
 
     if [[ ! "$db_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
         echo "Error: Invalid database name."
-        echo "Name must start with a letter and contain only letters, numbers, and underscores."
+        echo "Name must start with a letter and contain only letters,
+        numbers, and underscores."
         return 1
     fi
 
