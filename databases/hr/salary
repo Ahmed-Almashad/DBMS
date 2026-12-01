@@ -1,0 +1,5 @@
+empid:int:PK
+name:str
+sl1:int
+sl2:int
+sl3:int

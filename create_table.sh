@@ -1,11 +1,14 @@
 #!/bin/bash
 db_dir="databases"
-connect_db = connect_db.sh  
+connect_db="connect_db.sh"
 
-create_table() {
+function create_table() {
+    local table_name no_col col_name col_type check_pk line meta=""
+    local -a exist_col=()
+    local pk=0 i
+    local data_file meta_file
+
     echo "===== Create Table ====="
-
-
     read -rp "Please enter the table name: " table_name
 
     if [[ -z "$table_name" ]]; then
@@ -19,13 +22,15 @@ create_table() {
         return 1
     fi
 
-    if [[ -e "$db_dir/$db_name/$table_name" ]]; then
+    data_file="$db_dir/$db_name/$table_name"
+    meta_file="$db_dir/$db_name/.${table_name}_metadata"
+
+    if [[ -e "$data_file" || -e "$meta_file" ]]; then
         echo "Error: Table '$table_name' already exists."
         return 1
     fi
 
     read -rp "Enter number of columns: " no_col
-
     if [[ ! "$no_col" =~ ^[1-9][0-9]*$ ]]; then
         echo "Error: Invalid number of columns."
         return 1
@@ -33,11 +38,9 @@ create_table() {
 
 
     for ((i = 1; i <= no_col; i++)); do
-        local line=""
-
+        line=""
         while true; do
             read -rp "Enter column $i name: " col_name
-
             if [[ ! "$col_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
                 echo "Error: Invalid column name."
             elif [[ " ${exist_col[*]} " == *" $col_name "* ]]; then
@@ -78,12 +81,31 @@ create_table() {
         meta+="$line"$'\n'
     done
 
-    echo -n "$meta" > "$db_dir/$db_name/$table_name"
+    echo -n "$meta" > "$meta_file"
+
+    if [[ $? -ne 0 ]]; then
+        echo "Error: Failed to create table metadata."
+        return 1
+    fi
+
+    echo -n "$meta" > "$meta_file"
+
+    if [[ $? -ne 0 ]]; then
+        echo "Error: Failed to create table metadata."
+        return 1
+    fi
+
+    local header
+    header=$(IFS=:; echo "${exist_col[*]}")
+    echo "$header" > "$data_file"
 
     if [[ $? -eq 0 ]]; then
         echo "Table '$table_name' created successfully."
     else
-        echo "Error: Failed to create table."
+        echo "Error: Failed to create table data file."
+        rm -f "$meta_file"
         return 1
     fi
 }
+
+create_table

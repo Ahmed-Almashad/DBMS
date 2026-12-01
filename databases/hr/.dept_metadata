@@ -1,0 +1,3 @@
+dept_id:int:PK
+location:str
+name:str

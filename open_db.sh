@@ -17,7 +17,7 @@ select option in "${options[@]}"
 do
     case $REPLY in
     1)
-        source create_tb.sh
+        source create_table.sh
         ;;
     2)
         source list_tb.sh

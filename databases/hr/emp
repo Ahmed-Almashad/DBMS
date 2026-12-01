@@ -1,0 +1,2 @@
+empid:int:PK
+name:str
