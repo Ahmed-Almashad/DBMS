@@ -24,7 +24,8 @@ function create_database {
         return 1
     fi
 
-    mkdir -p "$db_dir/$db_name"
+    mkdir -p "$db_dir/$db_name"/metadata
+    mkdir -p "$db_dir/$db_name"/tables
 
     if [[ $? -eq 0 ]]; then
         echo "Database '$db_name' created successfully."
