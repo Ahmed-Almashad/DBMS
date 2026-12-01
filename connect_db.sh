@@ -3,17 +3,22 @@ db_dir="databases"
 
 function connect_database {
 
-    echo "===== Choose Database you want to connect to====="
-    read -rp "Enter database name: " db_name
-
-    if [[ -z "$db_name" ]]
+    if [[ -z $(ls -1 $db_dir) ]]
     then
-        echo "Error: No Database was selected"
-    elif [[ ! -d "$db_dir/$db_name" ]]
-    then
-        echo "Database $db_name doesnt exist"
+        echo "There are no database to connect to"
     else
-        source open_db2.sh      
+        echo "===== Choose Database you want to connect to====="
+        read -rp "Enter database name: " db_name
+
+        if [[ -z "$db_name" ]]
+        then
+            echo "Error: No Database was selected"
+        elif [[ ! -d "$db_dir/$db_name" ]]
+        then
+            echo "Database $db_name doesnt exist"
+        else
+            source open_db.sh  
+        fi    
     fi
 }
 

@@ -17,19 +17,22 @@ select option in "${options[@]}"
 do
     case $REPLY in
     1)
-    echo create table
-    ;;
+        echo create table
+        ;;
     2)
-    source list_tb.sh
-    ;;
+        source list_tb.sh
+        ;;
     3)
-    source drop_tb.sh
-    ;;
+        source drop_tb.sh
+        ;;
     8)
-    echo =============================================
-    echo disconnected from $db_name
-    echo =============================================
-    break
-    ;;
+        echo =============================================
+        echo disconnected from $db_name
+        echo =============================================
+        break
+        ;;
+    *)
+        echo "Invalid option ($REPLY). Please enter a number between 1 and ${#options[@]}."
+        ;;
     esac
 done
