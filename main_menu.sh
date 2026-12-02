@@ -8,7 +8,6 @@ options=(
     "Drop Database"
     "Exit"
 )
-
 echo "================= Main Menu ================="
 
 PS3="Please select an option (1-${#options[@]}): "

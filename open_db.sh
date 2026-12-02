@@ -26,7 +26,7 @@ do
         source drop_tb.sh
         ;;
     4)
-        source insert_tb.sh
+        source insert_table.sh
         ;;
     5)
         source select_tb.sh
