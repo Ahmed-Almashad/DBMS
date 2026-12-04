@@ -1,15 +1,11 @@
+#!/bin/bash
+source getmeta_tb.sh
 
 function insert_into_table() {
-    local table_name data_file meta_file num n ans
-    local col_name col_type col_pk entry=""
-    local re='^-?[0-9]+$'
+    local table_name data_file meta_file i value
+    local row=""
 
-    echo "===== Insert Into Table ====="
-
-    if [[ -z "$db_name" || ! -d "$db_dir/$db_name" ]]; then
-        echo "Error: No database selected."
-        return 1
-    fi
+    echo "===== Insert Into $db_name ====="
 
     ls -1 "$db_dir/$db_name"
     read -rp "Enter table name: " table_name
@@ -20,44 +16,44 @@ function insert_into_table() {
     fi
 
     data_file="$db_dir/$db_name/$table_name/${table_name}_data"
-    meta_file="$db_dir/$db_name/$table_name/${table_name}_metadata"
+    meta_file="$db_dir/$db_name/$table_name/.${table_name}_metadata"
 
     if [[ ! -d "$db_dir/$db_name/$table_name" ]]; then
         echo "Error: Table '$table_name' doesn't exist."
         return 1
     fi
+    if [[ ! -f "$meta_file" || ! -f "$data_file" ]]; then
+        echo "Error: Table '$table_name' is missing its data or metadata file."
+        return 1
+    fi
 
-    num=$(wc -l < "$meta_file")
+    getmeta_tb
 
-    for ((n = 1; n <= num; n++)); do
-        col_name=$(awk -F: 'NR == '"$n"' {print $1}' "$meta_file")
-        col_type=$(awk -F: 'NR == '"$n"' {print $2}' "$meta_file")
-        col_pk=$(awk -F: 'NR == '"$n"' {print $3}' "$meta_file")
-
+    for ((i = 0; i < ${#col_names[@]}; i++)); do
         while true; do
-            read -rp "Enter $col_name ($col_type): " ans
+            read -rp "Enter ${col_names[i]} (${col_types[i]}): " value
 
-            if [[ "$ans" == *:* ]]; then
+            if [[ "$value" == *:* ]]; then
                 echo "Error: Value cannot contain ':'."
-            elif [[ "$col_type" == "int" && ! "$ans" =~ $re ]]; then
+            elif [[ "${col_types[i]}" == "int" && ! "$value" =~ ^-?[0-9]+$ ]]; then
                 echo "Error: Entry needs to be an integer."
-            elif [[ "$col_pk" == "PK" && -z "$ans" ]]; then
+            elif [[ "${col_constraints[i]}" == "PK" && -z "$value" ]]; then
                 echo "Error: Primary key cannot be empty."
-            elif [[ "$col_pk" == "PK" ]] && tail -n +2 "$data_file" | cut -d: -f"$n" | grep -Fxq "$ans"; then
-                echo "Error: Duplicate primary key '$ans'."
+            elif [[ "${col_constraints[i]}" == "PK" ]] && tail -n +2 "$data_file" | cut -d: -f"$((i + 1))" | grep -Fxq "$value"; then
+                echo "Error: Duplicate primary key '$value'."
             else
                 break
             fi
         done
 
-        if [[ $n -eq 1 ]]; then
-            entry="$ans"
+        if [[ $i -eq 0 ]]; then
+            row="$value"
         else
-            entry+=":$ans"
+            row+=":$value"
         fi
     done
 
-    echo "$entry" >> "$data_file"
+    echo "$row" >> "$data_file"
 
     if [[ $? -eq 0 ]]; then
         echo "Row inserted successfully."

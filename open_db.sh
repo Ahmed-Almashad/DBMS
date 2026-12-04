@@ -29,7 +29,7 @@ do
         source insert_table.sh
         ;;
     5)
-        source select_tb.sh
+        source select_table.sh
         ;;
     6)
         source delete_tb.sh

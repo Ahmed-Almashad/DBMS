@@ -1,0 +1,91 @@
+#!/bin/bash
+db_dir="databases"
+source getmeta_tb.sh
+
+function index_of {
+    local word=$1 item i=1
+    for item in "${@:2}"; do       
+        [[ $item == "$word" ]] && { echo "$i"; return 0; }
+        ((i++))
+    done
+    return 1
+}
+
+function select_from_table {
+    local PS3 table_name table_dir data_file meta_file name
+    local col=0 type="" op="" value=""      
+
+    echo "===== Select From $db_name ====="
+    ls -1 "$db_dir/$db_name"
+    read -rp "Enter table name: " table_name
+
+    table_dir="$db_dir/$db_name/$table_name"
+    data_file="$table_dir/${table_name}_data"
+    meta_file="$table_dir/.${table_name}_metadata"
+
+    if [[ ! "$table_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
+        echo "Error: Invalid table name."
+        return 1
+    fi
+    if [[ ! -d "$table_dir" ]]; then
+        echo "Error: Table '$table_name' doesn't exist."
+        return 1
+    fi
+
+    PS3="Please select an option (1-3): "
+    select name in "Select all records" "Select with condition" "Back"; do
+        case $REPLY in
+            1) break ;;
+            2) break ;;
+            3) return ;;
+            *) echo "Invalid option ($REPLY). Please enter a number between 1 and 3." ;;
+        esac
+    done
+
+    if [[ $REPLY == 2 ]]; then
+        getmeta_tb
+        echo "Columns: ${col_names[*]}"
+        while true; do
+            read -rp "Enter column name: " name || return 1
+            col=$(index_of "$name" "${col_names[@]}") && break
+            echo "Error: Column '$name' doesn't exist."
+        done
+        type=${col_types[col - 1]}
+
+        local ops=("=" "!=")
+        [[ $type == int ]] && ops+=(">" "<" ">=" "<=")
+        PS3="Choose the operator (1-${#ops[@]}): "
+        select op in "${ops[@]}"; do
+            [[ -n $op ]] && break
+            echo "Invalid option ($REPLY). Please enter a number between 1 and ${#ops[@]}."
+        done
+
+        while true; do
+            read -rp "Enter value: " value || return 1
+            [[ $type != int || $value =~ ^-?[0-9]+$ ]] && break
+            echo "Value must be an integer"
+        done
+    fi
+    awk -v col="$col" -v type="$type" -v op="$op" -v value="$value" '
+        BEGIN {
+            FS  = ":"
+            OFS = "\t"
+            count = 0
+        }
+        function matches(a, b) {
+            if (type == "int") { a = int(a); b = int(b) }
+            else               { a = a ""; b = b "" }
+            return (op == "="  && a == b) || (op == "!=" && a != b) ||
+                   (op == ">"  && a >  b) || (op == "<"  && a <  b) ||
+                   (op == ">=" && a >= b) || (op == "<=" && a <= b)
+        }
+        {
+            $1 = $1                                  
+            for (i = 1; i <= NF; i++) if ($i == "") $i = "null"
+        }
+        NR == 1                        { print; next }  
+        col == 0 || matches($col, value) { print; count++ }
+        END { print "Selected records: " count + 0 }
+    ' "$data_file"
+}
+select_from_table

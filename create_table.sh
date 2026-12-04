@@ -76,7 +76,7 @@ function create_table() {
 
     mkdir -p "$db_dir/$db_name/$table_name"
     data_file="$db_dir/$db_name/$table_name/${table_name}_data"
-    meta_file="$db_dir/$db_name/$table_name/${table_name}_metadata"
+    meta_file="$db_dir/$db_name/$table_name/.${table_name}_metadata"
 
     echo -n "$meta" > "$meta_file"
 
