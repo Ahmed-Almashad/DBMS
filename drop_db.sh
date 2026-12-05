@@ -6,7 +6,7 @@ function drop_database {
     if [[ -n "$(ls "$db_dir"/)" ]]
     then
         echo "===== Choose Database you want to Drop====="
-        ls "$db_dir"
+        source list_db.sh
         read -rp "Enter database name: " db_name
 
         if [[ -z "$db_name" ]]
@@ -20,7 +20,7 @@ function drop_database {
             echo "$db_name was successfully dropped"
         fi
     else
-        echo "there are no database now"
+        echo "there are no databases now"
     fi
 }
 

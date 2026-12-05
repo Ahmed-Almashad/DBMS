@@ -35,7 +35,7 @@ do
         source delete_tb.sh
         ;;
     7)
-        source update_tb.sh
+        source update_tb_op2.sh
         ;;
     8)
         echo =============================================
