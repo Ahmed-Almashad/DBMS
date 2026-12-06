@@ -9,35 +9,35 @@ function create_table() {
     local data_file meta_file
 
     echo "===== Create Table ====="
-    read -rp "Please enter the table name: " tb_name
+    tb_name=$(gui_input "Please enter the table name:") || return
     if [[ -z "$tb_name" ]]; then
-        echo "Error: Table name cannot be empty."
+        gui_error "Error: Table name cannot be empty."
         return 1
     fi
     if [[ ! "$tb_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
-        echo "Error: Invalid table name."
-        echo "Name must start with a letter and contain only letters, numbers, and underscores."
+        gui_error "Error: Invalid table name.
+Name must start with a letter and contain only letters, numbers, and underscores."
         return 1
     fi
     if [[ -d "$db_dir/$db_name/$tb_name" ]]; then
-        echo "Error: Table '$tb_name' already exists."
+        gui_error "Error: Table '$tb_name' already exists."
         return 1
     fi
 
-    read -rp "Enter number of columns: " no_col
+    no_col=$(gui_input "Enter number of columns:") || return
     if [[ ! "$no_col" =~ ^[1-9][0-9]*$ ]]; then
-        echo "Error: Invalid number of columns."
+        gui_error "Error: Invalid number of columns."
         return 1
     fi
 
     for ((i = 1; i <= no_col; i++)); do
         line=""
         while true; do
-            read -rp "Enter column $i name: " col_name
+            col_name=$(gui_input "Enter column $i name:") || return
             if [[ ! "$col_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
-                echo "Error: Invalid column name."
+                gui_error "Error: Invalid column name."
             elif [[ " ${exist_col[*]} " == *" $col_name "* ]]; then
-                echo "Error: Duplicate column name."
+                gui_error "Error: Duplicate column name."
             else
                 break
             fi
@@ -46,15 +46,15 @@ function create_table() {
         line="$col_name"
 
         while true; do
-            read -rp "Enter column $i data type (int/str): " col_type
+            col_type=$(gui_input "Enter column $i data type (int/str):") || return
             [[ "$col_type" =~ ^(int|str)$ ]] && break
-            echo "Error: Type must be int or str."
+            gui_error "Error: Type must be int or str."
         done
         line+=":$col_type"
 
         if [[ $pk -eq 0 ]]; then
             while true; do
-                read -rp "is this column PK (y/n): " check_pk
+                gui_question "Is column '$col_name' the primary key (PK)?" && check_pk=y || check_pk=n
                 case "$check_pk" in
                     [yY]|[yY][eE][sS])
                         line+=":PK"
@@ -81,7 +81,7 @@ function create_table() {
     echo -n "$meta" > "$meta_file"
 
     if [[ $? -ne 0 ]]; then
-        echo "Error: Failed to create table metadata."
+        gui_error "Error: Failed to create table metadata."
         return 1
     fi
 
@@ -90,9 +90,9 @@ function create_table() {
     echo "$header" > "$data_file"
 
     if [[ $? -eq 0 ]]; then
-        echo "Table '$tb_name' created successfully."
+        gui_info "Table '$tb_name' created successfully."
     else
-        echo "Error: Failed to create table data file."
+        gui_error "Error: Failed to create table data file."
         rm -f "$meta_file"
         return 1
     fi

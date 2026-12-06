@@ -12,15 +12,9 @@ options=(
 )
 echo connected to $db_name
 echo select the operation you want to make on the database
-while true
+while REPLY=$(gui_menu "Connected to $db_name
+Select the operation you want to make on the database" "${options[@]}")
 do
-    echo
-    for i in "${!options[@]}"
-    do
-        echo "$((i + 1))) ${options[$i]}"
-    done
-    read -rp "Please select an option (1-${#options[@]}): " REPLY || break
-
     case $REPLY in
     1)
         source create_tb.sh

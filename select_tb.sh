@@ -12,36 +12,35 @@ function index_of {
 }
 
 function select_from_table {
-    local PS3 tb_name tb_dir data_file meta_file name
-    local col=0 type="" op="" value=""      
+    local PS3 tb_name tb_dir data_file meta_file name result
+    local col=0 type="" op="" value=""
 
     echo "===== Select From $db_name ====="
     if [[ -z "$(ls "$db_dir/$db_name"/)" ]]; then
-        echo "there are no tables now"
+        gui_info "there are no tables now"
         return 0
     fi
-    ls -1 "$db_dir/$db_name"
-    read -rp "Enter table name: " tb_name
+    tb_name=$(ls -1 "$db_dir/$db_name" | gui_list "Choose the table to select from") || return
 
     tb_dir="$db_dir/$db_name/$tb_name"
     data_file="$tb_dir/${tb_name}_data"
     meta_file="$tb_dir/.${tb_name}_metadata"
 
     if [[ ! "$tb_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
-        echo "Error: Invalid table name."
+        gui_error "Error: Invalid table name."
         return 1
     fi
     if [[ ! -d "$tb_dir" ]]; then
-        echo "Error: Table '$tb_name' doesn't exist."
+        gui_error "Error: Table '$tb_name' doesn't exist."
         return 1
     fi
     if [[ -z "$(sed -n '2,$p' "$data_file")" ]]; then
-        echo "table is empty"
+        gui_info "table is empty"
         return 0
     fi
 
-    PS3="Please select an option (1-3): "
-    select name in "Select all records" "Select with condition" "Back"; do
+    while true; do
+        REPLY=$(gui_menu "Select from $tb_name" "Select all records" "Select with condition" "Back") || return
         case $REPLY in
             1) break ;;
             2) break ;;
@@ -54,27 +53,27 @@ function select_from_table {
         getmeta_tb
         echo "Columns: ${col_names[*]}"
         while true; do
-            read -rp "Enter column name: " name || return 1
+            name=$(printf '%s\n' "${col_names[@]}" | gui_list "Choose the column") || return 1
             col=$(index_of "$name" "${col_names[@]}") && break
-            echo "Error: Column '$name' doesn't exist."
+            gui_error "Error: Column '$name' doesn't exist."
         done
         type=${col_types[col - 1]}
 
         local ops=("=" "!=")
         [[ $type == int ]] && ops+=(">" "<" ">=" "<=")
-        PS3="Choose the operator (1-${#ops[@]}): "
-        select op in "${ops[@]}"; do
+        while true; do
+            op=$(printf '%s\n' "${ops[@]}" | gui_list "Choose the operator") || return 1
             [[ -n $op ]] && break
-            echo "Invalid option ($REPLY). Please enter a number between 1 and ${#ops[@]}."
+            gui_error "Invalid option. Please choose an operator."
         done
 
         while true; do
-            read -rp "Enter value: " value || return 1
+            value=$(gui_input "Enter value:") || return 1
             [[ $type != int || $value =~ ^-?[0-9]+$ ]] && break
-            echo "Value must be an integer"
+            gui_error "Value must be an integer"
         done
     fi
-    awk -v col="$col" -v type="$type" -v op="$op" -v value="$value" '
+    result=$(awk -v col="$col" -v type="$type" -v op="$op" -v value="$value" '
         BEGIN {
             FS  = ":"
             OFS = "\t"
@@ -94,6 +93,7 @@ function select_from_table {
         NR == 1                        { print; next }  
         col == 0 || matches($col, value) { print; count++ }
         END { print "Selected records: " count + 0 }
-    ' "$data_file"
+    ' "$data_file")
+    gui_table "${result##*$'\n'}" <<< "${result%$'\n'*}"
 }
 select_from_table

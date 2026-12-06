@@ -1,21 +1,22 @@
 #!/bin/bash
 db_dir="databases"
+source gui_lib.sh
 
 function connect_database {
 
     if [[ -z $(ls -1 $db_dir) ]]
     then
-        echo "There are no database to connect to"
+        gui_info "There are no database to connect to"
     else
         echo "===== Choose Database you want to connect to====="
-        read -rp "Enter database name: " db_name
+        db_name=$(ls -1 "$db_dir" | gui_list "Choose Database you want to connect to") || return
 
         if [[ -z "$db_name" ]]
         then
-            echo "Error: No Database was selected"
+            gui_error "Error: No Database was selected"
         elif [[ ! -d "$db_dir/$db_name" ]]
         then
-            echo "Database $db_name doesnt exist"
+            gui_error "Database $db_name doesnt exist"
         else
             source open_db.sh  
         fi    

@@ -2,22 +2,12 @@
 db_dir="databases"
 source getmeta_tb.sh
 
-function choose {
-    local PS3="$1 (1-$(($# - 1))): " opt
-    shift
-    select opt in "$@"; do
-        [[ -n $opt ]] && { choice=$REPLY; return 0; }
-        echo "Invalid Selection"
-    done
-    return 1
-}
-
 function read_value {
-    while read -rp "$1" value; do
+    while value=$(gui_input "$1"); do
         if [[ $2 == int* && ! $value =~ ^-?[0-9]+$ ]]; then
-            echo "Invalid integer value"
+            gui_error "Invalid integer value"
         elif [[ $value == *:* ]]; then
-            echo "':' is not allowed (it is the field separator)"
+            gui_error "':' is not allowed (it is the field separator)"
         else
             return 0
         fi
@@ -47,61 +37,59 @@ function row_matches {
 }
 
 function update_table {
-    local choice idx col new_value value confirm pk=0 filter_idx="" type op val new_data line count=0
+    local choice idx col new_value value pk=0 filter_idx="" type op val new_data line count=0
     local -a row ops
 
     if [[ -z "$(ls "$db_dir/$db_name"/)" ]]; then
-        echo "there are no tables now"
+        gui_info "there are no tables now"
         return
     fi
 
     echo "===== Choose the table you want to Update ====="
-    ls -1 "$db_dir/$db_name"
-    read -rp "Enter table name: " tb_name || return
+    tb_name=$(ls -1 "$db_dir/$db_name" | gui_list "Choose the table you want to Update") || return
     if [[ -z $tb_name || ! -d "$db_dir/$db_name/$tb_name" ]]; then
-        echo "Error: Table '$tb_name' doesn't exist"
+        gui_error "Error: Table '$tb_name' doesn't exist"
         return 1
     fi
     tb_pth="$db_dir/$db_name/$tb_name/${tb_name}_data"
     meta_file="$db_dir/$db_name/$tb_name/.${tb_name}_metadata"
     if [[ ! -f $tb_pth || ! -f $meta_file ]]; then
-        echo "Error: Table '$tb_name' is missing its data or metadata file"
+        gui_error "Error: Table '$tb_name' is missing its data or metadata file"
         return 1
     fi
     if [[ -z "$(sed -n '2,$p' "$tb_pth")" ]]; then
-        echo "table is empty"
+        gui_info "table is empty"
         return
     fi
 
     getmeta_tb
-    choose "Select column to update" "${col_names[@]}" || return
+    choice=$(gui_menu "Select column to update" "${col_names[@]}") || return
     idx=$((choice - 1))
     col=${col_names[idx]}
     [[ ${col_constraints[idx]^^} == PK* ]] && pk=1
-    echo "Selected column: $col (${col_types[idx]})"
 
     while true; do
-        read_value "Enter new value for $col: " "${col_types[idx]}" || return
+        read_value "Enter new value for $col:" "${col_types[idx]}" || return
         new_value=$value
         [[ -z $new_value && $pk == 1 ]] || break
-        echo "Primary Key cannot be empty"
+        gui_error "Primary Key cannot be empty"
     done
 
-    choose "Select update option" \
-        "Update all records" "Update records with filter" "Cancel Update" || return
+    choice=$(gui_menu "Select update option" \
+        "Update all records" "Update records with filter" "Cancel Update") || return
     case $choice in
         2)
-            choose "Select column to filter with" "${col_names[@]}" || return
+            choice=$(gui_menu "Select column to filter with" "${col_names[@]}") || return
             filter_idx=$((choice - 1))
             type=${col_types[filter_idx]}
             if [[ $type == int* ]]; then ops=("=" "!=" ">" ">=" "<" "<="); else ops=("=" "!=" "LIKE"); fi
-            choose "Choose the operator" "${ops[@]}" || return
+            choice=$(gui_menu "Choose the operator for ${col_names[filter_idx]} ($type)" "${ops[@]}") || return
             op=${ops[choice - 1]}
-            read_value "Enter value for ${col_names[filter_idx]}: " "$type" || return
+            read_value "Enter value for ${col_names[filter_idx]}:" "$type" || return
             val=$value
             ;;
         3)
-            echo "Update cancelled"
+            gui_info "Update cancelled"
             return
             ;;
     esac
@@ -115,23 +103,22 @@ function update_table {
             row[idx]=$new_value
             line=$(IFS=:; echo "${row[*]}")
         elif (( pk )) && [[ ${row[idx]} == "$new_value" ]]; then
-            echo "Error: New value already exists in Primary Key"
+            gui_error "Error: New value already exists in Primary Key"
             return 1
         fi
         new_data+="$line"$'\n'
     done < <(tail -n +2 "$tb_pth")
 
     if (( count == 0 )); then
-        echo "No records matched"
+        gui_info "No records matched"
         return
     fi
     if (( pk && count > 1 )); then
-        echo "Error: Cannot assign the same PK value to multiple records"
+        gui_error "Error: Cannot assign the same PK value to multiple records"
         return 1
     fi
-    read -rp "Update $count record(s)? (y/n): " confirm
-    [[ $confirm =~ ^[Yy]$ ]] || { echo "Update cancelled"; return; }
-    printf '%s' "$new_data" > "$tb_pth" && echo "Update completed successfully ($count record(s))"
+    gui_question "Update $count record(s)?" || { gui_info "Update cancelled"; return; }
+    printf '%s' "$new_data" > "$tb_pth" && gui_info "Update completed successfully ($count record(s))"
 }
 
 update_table

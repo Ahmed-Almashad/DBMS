@@ -1,6 +1,7 @@
 #!/bin/bash
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR" || exit 1
+source "$SCRIPT_DIR/gui_lib.sh"
 
 options=(
     "Create Database"
@@ -11,9 +12,7 @@ options=(
 )
 echo "================= Main Menu ================="
 
-PS3="Please select an option (1-${#options[@]}): "
-
-select opt in "${options[@]}"; do
+while REPLY=$(gui_menu "Main Menu" "${options[@]}"); do
 
     case "$REPLY" in
         1)

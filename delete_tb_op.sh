@@ -4,16 +4,6 @@ tb_pth="$db_dir/$db_name/$tb_name/${tb_name}_data"
 meta_file="$db_dir/$db_name/$tb_name/.${tb_name}_metadata"
 source getmeta_tb.sh
 
-function choose {
-    local PS3="$1 (1-$(($# - 1))): " opt
-    shift
-    select opt in "$@"; do
-        [[ -n $opt ]] && { choice=$REPLY; return 0; }
-        echo "Invalid Selection"
-    done
-    return 1
-}
-
 function row_matches {
     local v=$1
     if [[ $type == int* ]]; then
@@ -36,41 +26,39 @@ function row_matches {
 }
 
 function delete_opt {
-    local choice idx col type op val confirm new_data line count=0
+    local choice idx col type op val new_data line count=0
     local -a row ops
 
-    echo "select from the options to delete from the table"
-    choose "Please select an option" "Delete the whole table" "Delete with filter" "Cancel Deletion" || return
+    choice=$(gui_menu "Select from the options to delete from $tb_name" \
+        "Delete the whole table" "Delete with filter" "Cancel Deletion") || return
     case $choice in
         1)
-            read -rp "Are you sure? (y/n): " confirm
-            if [[ $confirm =~ ^[yY]$ ]]; then
-                sed -i '2,$d' "$tb_pth" && echo "All records deleted"
+            if gui_question "Are you sure you want to delete all records from $tb_name?"; then
+                sed -i '2,$d' "$tb_pth" && gui_info "All records deleted"
             else
-                echo "Deletion Canceled"
+                gui_info "Deletion canceled"
             fi
             return ;;
         3) return ;;
     esac
 
     getmeta_tb
-    choose "Select which column to filter with" "${col_names[@]}" || return
+    choice=$(gui_menu "Select which column to filter with" "${col_names[@]}") || return
     idx=$((choice - 1))
     col=${col_names[idx]}
     type=${col_types[idx]}
 
     if [[ $type == int* ]]; then ops=("=" "!=" ">" ">=" "<" "<="); else ops=("=" "!=" "LIKE"); fi
-    choose "Choose the operator" "${ops[@]}" || return
+    choice=$(gui_menu "Choose the operator for $col ($type)" "${ops[@]}") || return
     op=${ops[choice - 1]}
 
     while true; do
-        read -rp "Enter Value : " val || return
+        val=$(gui_input "Enter value for $col:") || return
         [[ $type != int* || $val =~ ^-?[0-9]+$ ]] && break
-        echo "Invalid int value"
+        gui_error "Invalid int value"
     done
 
-    read -rp "Delete records matching ($col $op $val)? (y/n): " confirm
-    [[ $confirm =~ ^[yY]$ ]] || { echo "Deletion canceled"; return; }
+    gui_question "Delete records matching ($col $op $val)?" || { gui_info "Deletion canceled"; return; }
 
     new_data=$(head -n 1 "$tb_pth")$'\n'
     while IFS= read -r line || [[ -n $line ]]; do
@@ -84,10 +72,10 @@ function delete_opt {
     done < <(tail -n +2 "$tb_pth")
 
     if printf '%s' "$new_data" > "$tb_pth"; then
-        echo "Deletion completed successfully"
-        echo "Deleted records: $count"
+        gui_info "Deletion completed successfully
+Deleted records: $count"
     else
-        echo "Deletion failed"
+        gui_error "Deletion failed"
     fi
 }
 delete_opt
