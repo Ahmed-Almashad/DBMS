@@ -8,7 +8,8 @@ function choose {
 
 function read_value
 {
-    while value=$(gui_input "$1"); do
+    while value=$(gui_input "$1")
+    do
         if [[ $2 == int* && ! $value =~ ^-?[0-9]+$ ]]
         then
             gui_error "Invalid integer value"
@@ -16,8 +17,8 @@ function read_value
         then
             gui_error "':' is not allowed (it is the field separator)"
         else
-            # store integers in plain form (007 -> 7, -0 -> 0) so equal numbers compare equal
-            if [[ $2 == int* && $value =~ ^(-?)0*([0-9]+)$ ]]; then
+            if [[ $2 == int* && $value =~ ^(-?)0*([0-9]+)$ ]]
+            then
                 value=${BASH_REMATCH[1]}${BASH_REMATCH[2]}
                 [[ $value == -0 ]] && value=0
             fi
@@ -27,11 +28,11 @@ function read_value
     return 1
 }
 
-# plain form of an int (007 -> 7, -0 -> 0) so old rows compare correctly; other values unchanged
 function plain_value
 {
     local v=$1
-    if [[ $2 == int* && $v =~ ^(-?)0*([0-9]+)$ ]]; then
+    if [[ $2 == int* && $v =~ ^(-?)0*([0-9]+)$ ]]
+    then
         v=${BASH_REMATCH[1]}${BASH_REMATCH[2]}
         [[ $v == -0 ]] && v=0
     fi
@@ -57,7 +58,6 @@ function row_matches
             "=")    [[ $v == "$val" ]] ;;
             "!=")   [[ $v != "$val" ]] ;;
             "LIKE")
-                # only % and _ are wildcards; every other character is matched literally
                 local p="" c i
                 for ((i = 0; i < ${#val}; i++)); do
                     c=${val:i:1}
