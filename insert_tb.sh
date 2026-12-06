@@ -36,13 +36,20 @@ function insert_into_table() {
         while true; do
             value=$(gui_input "Enter ${col_names[i]} (${col_types[i]}):") || return
 
+            if [[ "${col_types[i]}" == "int" && "$value" =~ ^(-?)0*([0-9]+)$ ]]; then
+                value="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+                [[ "$value" == "-0" ]] && value=0
+            fi
+
             if [[ "$value" == *:* ]]; then
                 gui_error "Error: Value cannot contain ':'."
             elif [[ "${col_types[i]}" == "int" && ! "$value" =~ ^-?[0-9]+$ ]]; then
                 gui_error "Error: Entry needs to be an integer."
             elif [[ "${col_constraints[i]}" == "PK" && -z "$value" ]]; then
                 gui_error "Error: Primary key cannot be empty."
-            elif [[ "${col_constraints[i]}" == "PK" ]] && tail -n +2 "$data_file" | cut -d: -f"$((i + 1))" | grep -Fxq "$value"; then
+            elif [[ "${col_constraints[i]}" == "PK" ]] && tail -n +2 "$data_file" | cut -d: -f"$((i + 1))" |
+                    if [[ "${col_types[i]}" == "int" ]]; then sed -E 's/^(-?)0+([0-9])/\1\2/; s/^-0$/0/'; else cat; fi |   # old rows may hold 07
+                    grep -Fxq -- "$value"; then
                 gui_error "Error: Duplicate primary key '$value'."
             else
                 break
@@ -56,7 +63,7 @@ function insert_into_table() {
         fi
     done
 
-    echo "$row" >> "$data_file"
+    printf '%s\n' "$row" >> "$data_file"
 
     if [[ $? -eq 0 ]]; then
         gui_info "Row inserted successfully."

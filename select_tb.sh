@@ -73,8 +73,9 @@ function select_from_table {
             gui_error "Value must be an integer"
         done
     fi
-    result=$(awk -v col="$col" -v type="$type" -v op="$op" -v value="$value" '
+    result=$(SELECT_VALUE=$value awk -v col="$col" -v type="$type" -v op="$op" '
         BEGIN {
+            value = ENVIRON["SELECT_VALUE"]
             FS  = ":"
             OFS = "\t"
             count = 0
@@ -87,11 +88,12 @@ function select_from_table {
                    (op == ">=" && a >= b) || (op == "<=" && a <= b)
         }
         {
-            $1 = $1                                  
+            keep = (col == 0 || matches($col, value))   
+            $1 = $1
             for (i = 1; i <= NF; i++) if ($i == "") $i = "null"
         }
-        NR == 1                        { print; next }  
-        col == 0 || matches($col, value) { print; count++ }
+        NR == 1                        { print; next }
+        keep                           { print; count++ }
         END { print "Selected records: " count + 0 }
     ' "$data_file")
     gui_table "${result##*$'\n'}" <<< "${result%$'\n'*}"
