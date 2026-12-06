@@ -3,24 +3,24 @@ db_dir="databases"
 connect_db="connect_db.sh"
 
 function create_table() {
-    local table_name no_col col_name col_type check_pk line meta=""
+    local tb_name no_col col_name col_type check_pk line meta=""
     local -a exist_col=()
     local pk=0 
     local data_file meta_file
 
     echo "===== Create Table ====="
-    read -rp "Please enter the table name: " table_name
-    if [[ -z "$table_name" ]]; then
+    read -rp "Please enter the table name: " tb_name
+    if [[ -z "$tb_name" ]]; then
         echo "Error: Table name cannot be empty."
         return 1
     fi
-    if [[ ! "$table_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
+    if [[ ! "$tb_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
         echo "Error: Invalid table name."
         echo "Name must start with a letter and contain only letters, numbers, and underscores."
         return 1
     fi
-    if [[ -d "$db_dir/$db_name/$table_name" ]]; then
-        echo "Error: Table '$table_name' already exists."
+    if [[ -d "$db_dir/$db_name/$tb_name" ]]; then
+        echo "Error: Table '$tb_name' already exists."
         return 1
     fi
 
@@ -74,9 +74,9 @@ function create_table() {
         meta+="$line"$'\n'
     done
 
-    mkdir -p "$db_dir/$db_name/$table_name"
-    data_file="$db_dir/$db_name/$table_name/${table_name}_data"
-    meta_file="$db_dir/$db_name/$table_name/.${table_name}_metadata"
+    mkdir -p "$db_dir/$db_name/$tb_name"
+    data_file="$db_dir/$db_name/$tb_name/${tb_name}_data"
+    meta_file="$db_dir/$db_name/$tb_name/.${tb_name}_metadata"
 
     echo -n "$meta" > "$meta_file"
 
@@ -90,7 +90,7 @@ function create_table() {
     echo "$header" > "$data_file"
 
     if [[ $? -eq 0 ]]; then
-        echo "Table '$table_name' created successfully."
+        echo "Table '$tb_name' created successfully."
     else
         echo "Error: Failed to create table data file."
         rm -f "$meta_file"

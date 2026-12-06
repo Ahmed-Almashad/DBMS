@@ -1,0 +1,5 @@
+id:int:PK
+name:str
+age:int
+salary:int
+dept_id:int

@@ -12,12 +12,18 @@ options=(
 )
 echo connected to $db_name
 echo select the operation you want to make on the database
-PS3="Please select an option (1-${#options[@]}): "
-select option in "${options[@]}"
+while true
 do
+    echo
+    for i in "${!options[@]}"
+    do
+        echo "$((i + 1))) ${options[$i]}"
+    done
+    read -rp "Please select an option (1-${#options[@]}): " REPLY || break
+
     case $REPLY in
     1)
-        source create_table.sh
+        source create_tb.sh
         ;;
     2)
         source list_tb.sh
@@ -26,10 +32,10 @@ do
         source drop_tb.sh
         ;;
     4)
-        source insert_table.sh
+        source insert_tb.sh
         ;;
     5)
-        source select_table.sh
+        source select_tb.sh
         ;;
     6)
         source delete_tb.sh
@@ -48,3 +54,4 @@ do
         ;;
     esac
 done
+db_name=""

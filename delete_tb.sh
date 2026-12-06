@@ -15,7 +15,7 @@ function delete_table {
         then
             echo "Table $tb_name doesnt exist"
         else
-            currdata=$(sed -n '2,$p' "$db_dir/$db_name/$tb_name/$tb_name")
+            currdata=$(sed -n '2,$p' "$db_dir/$db_name/$tb_name/${tb_name}_data")
             if [[ -z "$currdata" ]]
             then    
                 echo table is empty

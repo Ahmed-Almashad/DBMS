@@ -12,24 +12,32 @@ function index_of {
 }
 
 function select_from_table {
-    local PS3 table_name table_dir data_file meta_file name
+    local PS3 tb_name tb_dir data_file meta_file name
     local col=0 type="" op="" value=""      
 
     echo "===== Select From $db_name ====="
+    if [[ -z "$(ls "$db_dir/$db_name"/)" ]]; then
+        echo "there are no tables now"
+        return 0
+    fi
     ls -1 "$db_dir/$db_name"
-    read -rp "Enter table name: " table_name
+    read -rp "Enter table name: " tb_name
 
-    table_dir="$db_dir/$db_name/$table_name"
-    data_file="$table_dir/${table_name}_data"
-    meta_file="$table_dir/.${table_name}_metadata"
+    tb_dir="$db_dir/$db_name/$tb_name"
+    data_file="$tb_dir/${tb_name}_data"
+    meta_file="$tb_dir/.${tb_name}_metadata"
 
-    if [[ ! "$table_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
+    if [[ ! "$tb_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
         echo "Error: Invalid table name."
         return 1
     fi
-    if [[ ! -d "$table_dir" ]]; then
-        echo "Error: Table '$table_name' doesn't exist."
+    if [[ ! -d "$tb_dir" ]]; then
+        echo "Error: Table '$tb_name' doesn't exist."
         return 1
+    fi
+    if [[ -z "$(sed -n '2,$p' "$data_file")" ]]; then
+        echo "table is empty"
+        return 0
     fi
 
     PS3="Please select an option (1-3): "

@@ -1,4 +1,3 @@
-
 #!/bin/bash
 db_dir="databases"
 

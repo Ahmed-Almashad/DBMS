@@ -2,28 +2,32 @@
 source getmeta_tb.sh
 
 function insert_into_table() {
-    local table_name data_file meta_file i value
+    local tb_name data_file meta_file i value
     local row=""
 
     echo "===== Insert Into $db_name ====="
 
+    if [[ -z "$(ls "$db_dir/$db_name"/)" ]]; then
+        echo "there are no tables now"
+        return 0
+    fi
     ls -1 "$db_dir/$db_name"
-    read -rp "Enter table name: " table_name
+    read -rp "Enter table name: " tb_name
 
-    if [[ ! "$table_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
+    if [[ ! "$tb_name" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ]]; then
         echo "Error: Invalid table name."
         return 1
     fi
 
-    data_file="$db_dir/$db_name/$table_name/${table_name}_data"
-    meta_file="$db_dir/$db_name/$table_name/.${table_name}_metadata"
+    data_file="$db_dir/$db_name/$tb_name/${tb_name}_data"
+    meta_file="$db_dir/$db_name/$tb_name/.${tb_name}_metadata"
 
-    if [[ ! -d "$db_dir/$db_name/$table_name" ]]; then
-        echo "Error: Table '$table_name' doesn't exist."
+    if [[ ! -d "$db_dir/$db_name/$tb_name" ]]; then
+        echo "Error: Table '$tb_name' doesn't exist."
         return 1
     fi
     if [[ ! -f "$meta_file" || ! -f "$data_file" ]]; then
-        echo "Error: Table '$table_name' is missing its data or metadata file."
+        echo "Error: Table '$tb_name' is missing its data or metadata file."
         return 1
     fi
 
